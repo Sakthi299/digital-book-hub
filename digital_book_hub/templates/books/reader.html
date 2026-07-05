@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.title }} - Digital Book Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for the PDF viewer */
+        .pdf-container {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+        .pdf-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .pdf-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .pdf-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .pdf-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Prevent iframe from triggering page scroll */
+        iframe {
+            display: block;
+            width: 100%;
+            height: 100vh;
+            border: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+    <!-- Side Panel -->
+    <div class="w-full md:w-1/4 lg:w-1/5 bg-white border-r border-gray-200 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <div class="p-6 border-b border-gray-200 bg-gray-50">
+            <button onclick="window.close()" class="text-gray-500 hover:text-gray-700 mb-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Close Reader
+            </button>
+        </div>
+
+        <!-- Book Details -->
+        <div class="p-6 flex-1">
+            <h1 class="text-2xl font-bold text-gray-900 mb-2 line-clamp-2" title="{{ book.title }}">{{ book.title }}</h1>
+            <p class="text-gray-600 mb-4">{{ book.author }}</p>
+
+            <!-- Book Information -->
+            <div class="space-y-3 text-sm">
+                <div>
+                    <span class="text-gray-500 block">ISBN</span>
+                    <span class="text-gray-800">{{ book.isbn or 'N/A' }}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Category</span>
+                    <span class="text-gray-800">{{ book.category or 'Uncategorized' }}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Publisher</span>
+                    <span class="text-gray-800">{{ book.publisher or 'N/A' }}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Published</span>
+                    <span class="text-gray-800">{{ book.publication_date or 'N/A' }}</span>
+                </div>
+            </div>
+
+            <!-- Progress Section -->
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Reading Progress</h2>
+
+                <!-- Current Page Display -->
+                <div class="mb-4">
+                    <span class="text-sm text-gray-500">Current Page</span>
+                    <div class="flex items-baseline mt-1">
+                        <span class="text-3xl font-bold text-blue-600" id="current-page">0</span>
+                        <span class="text-gray-500 ml-2">/ <span id="total-pages">{{ book.reading_progress.last_page_read if book.reading_progress else '???' }}</span></span>
+                    </div>
+                </div>
+
+                <!-- Update Form -->
+                <form id="progress-form" class="space-y-4" onsubmit="updateProgress(event)">
+                    <div>
+                        <label for="page_number" class="block text-sm font-medium text-gray-700">Go to Page</label>
+                        <div class="flex items-center mt-1">
+                            <input type="number" id="page_number" name="page_number" min="1" value="{{ book.reading_progress.last_page_read if book.reading_progress else 1 }}" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <button type="submit" class="ml-2 px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div>
+                        <span class="text-xs text-gray-500">Completion</span>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                            <div id="progress-bar" class="bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1 text-right" id="progress-percent">0%</p>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-6 pt-6 border-t border-gray-200 space-y-2">
+                <a href="{{ url_for('books.serve_pdf', book_id=book.id) }}" target="_blank" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Download PDF
+                </a>
+                <a href="{{ url_for('books.list_books') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    Back to Library
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 bg-gray-50 border-t border-gray-200 text-xs text-gray-500 text-center">
+            Reading session started: {{ book.reading_progress.created_at.strftime('%Y-%m-%d %H:%M') if book.reading_progress else 'N/A' }}
+        </div>
+    </div>
+
+    <!-- PDF Viewer -->
+    <div class="w-full md:w-3/4 lg:w-4/5 bg-gray-900 flex flex-col h-screen overflow-hidden">
+        <div class="bg-gray-800 text-white px-6 py-3 flex items-center justify-between border-b border-gray-700">
+            <div class="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span class="font-medium truncate max-w-md" title="{{ book.title }}">{{ book.title }}</span>
+                <span class="mx-2 text-gray-600">|</span>
+                <span class="text-gray-400 text-sm">{{ book.author }}</span>
+            </div>
+            <div class="text-xs text-gray-400">
+                <span class="bg-gray-700 px-2 py-1 rounded">PDF Reader</span>
+            </div>
+        </div>
+
+        <!-- PDF Iframe Container -->
+        <div class="flex-1 overflow-hidden pdf-container relative">
+            <iframe
+                id="pdf-frame"
+                src="{{ url_for('books.serve_pdf', book_id=book.id) }}"
+                title="PDF Viewer"
+                class="w-full h-full"
+                allowfullscreen>
+            </iframe>
+
+            <!-- Loading Overlay -->
+            <div id="loading-overlay" class="absolute inset-0 bg-gray-900 flex items-center justify-center z-10 hidden">
+                <div class="text-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+                    <p class="text-white text-sm">Loading PDF...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Keyboard Shortcuts Hint -->
+        <div class="bg-gray-800 text-gray-400 px-6 py-2 text-xs border-t border-gray-700">
+            <span class="font-semibold text-gray-300">Keyboard Shortcuts:</span> Space to scroll down | Shift+Space to scroll up | J/K to navigate pages
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // Update progress on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentProgress = {{ book.reading_progress.last_page_read if book.reading_progress else 0 }};
+            const totalPages = {{ book.reading_progress.total_pages or 100 }};
+
+            if (currentProgress > 0) {
+                updateProgressDisplay(currentProgress, totalPages);
+            }
+        });
+
+        function updateProgress(event) {
+            event.preventDefault();
+
+            const pageElement = document.getElementById('page_number');
+            const page = parseInt(pageElement.value);
+
+            if (isNaN(page) || page < 1) {
+                alert('Please enter a valid page number');
+                return;
+            }
+
+            const bookId = {{ book.id }};
+
+            fetch(`/books/${bookId}/progress`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ page_number: page })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateProgressDisplay(page, {{ book.reading_progress.total_pages or 100 }});
+                    alert(`Progress saved: Page ${page}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error updating progress:', error);
+                alert('Failed to save progress');
+            });
+        }
+
+        function updateProgressDisplay(currentPage, totalPages) {
+            const pageDisplay = document.getElementById('current-page');
+            const totalDisplay = document.getElementById('total-pages');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+
+            if (totalPages > 0) {
+                const percentage = Math.min(100, Math.round((currentPage / totalPages) * 100));
+
+                pageDisplay.textContent = currentPage;
+                totalDisplay.textContent = totalPages;
+                progressBar.style.width = `${percentage}%`;
+                progressPercent.textContent = `${percentage}%`;
+            }
+        }
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            // Prevent default for J, K, Space when not in an input field
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                if (e.key === 'j') {
+                    window.scrollBy(0, window.innerHeight * 0.9);
+                    e.preventDefault();
+                } else if (e.key === 'k') {
+                    window.scrollBy(0, -window.innerHeight * 0.9);
+                    e.preventDefault();
+                } else if (e.key === ' ') {
+                    window.scrollBy(0, window.innerHeight * 0.8);
+                    e.preventDefault();
+                } else if (e.key === 'ArrowDown') {
+                    window.scrollBy(0, 100);
+                } else if (e.key === 'ArrowUp') {
+                    window.scrollBy(0, -100);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

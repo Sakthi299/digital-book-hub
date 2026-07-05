@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Digital Book Hub{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <h1 class="display-4 fw-bold mb-4">Welcome to Digital Book Hub</h1>
+    <p class="lead mb-4">Your personal digital library management system</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a href="{{ url_for('books.list_books') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-book"></i> Browse Books
+        </a>
+        <a href="{{ url_for('books.create_book') }}" class="btn btn-success btn-lg">
+            <i class="bi bi-file-earmark-plus"></i> Add Book
+        </a>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-file-pdf"></i> PDF Management</h5>
+                <p class="card-text">Upload and manage your PDF files securely. Each book can have its own PDF copy.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-image"></i> Cover Art</h5>
+                <p class="card-text">Store book covers and thumbnails. Supports JPG, JPEG, and PNG formats.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-database"></i> Database</h5>
+                <p class="card-text">Powerful PostgreSQL backend for reliable data storage and retrieval.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
